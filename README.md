@@ -1,4 +1,4 @@
-# obs-retro-tv
+# Schnusky Retro TV for OBS
 
 *Retro TV effects for OBS: time tunnel, the other dimension, teleporter, spinning-emblem transition and a talking-car voice box.*
 
