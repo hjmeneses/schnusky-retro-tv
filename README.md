@@ -1,6 +1,6 @@
 # obs-retro-tv
 
-*Retro TV effects for OBS: time tunnel, and more to come.*
+*Retro TV effects for OBS: time tunnel, the other dimension, teleporter, spinning-emblem transition and a talking-car voice box.*
 
 Shaders para **OBS Studio** inspirados en los efectos de las series de televisión de los 60: túneles del tiempo, cambios de escena con emblemas giratorios, pasillos de puertas…
 
@@ -183,7 +183,9 @@ Falta probarlos en una Mac; si algo se ve distinto ahí, abre un issue.
 
 ## English
 
-Shaders for **OBS Studio** inspired by 1960s TV effects: time tunnels, spinning-emblem scene changes, corridors of doors…
+Shaders for **OBS Studio** inspired by the effects of 1960s TV series: time tunnels, scene changes with spinning emblems, corridors of doors…
+
+<sub>The animations in this README are approximate simulations of the shaders with a sample figure; in OBS the grain and some details vary.</sub>
 
 ### Requirements
 
@@ -192,25 +194,161 @@ Shaders for **OBS Studio** inspired by 1960s TV effects: time tunnels, spinning-
 
 ### Shaders
 
-English versions, with English labels and comments, are in the [`en/`](en) folder:
+English versions, with English labels and comments, are in the [`en/`](en) folder; the Spanish originals are in the root, with the same code.
 
-| File | What it does |
+| File (English / Spanish) | What it does |
 |---|---|
-| `en/time-tunnel.shader` | Time tunnel: rings sinking endlessly toward a vanishing point while your source tumbles, spinning and shrinking, into it (or out of it, with *Exit the tunnel*). Film grain and flicker included. |
-| `en/dimension.shader` | Your source loses its color and floats in a black-and-white void with stars and a hypnotic spiral, tumbles away in 3D and shatters like glass. Reverse it (*Appear from the dimension*) for an entrance. Works with `retro-control.lua`. |
-| `en/teleporter.shader` | Your source fills with twinkling sparkles, glows in the beam color and dissolves in vertical stripes until only the sparkles remain in its shape. Reverse it (*Materialize*) for an entrance. Needs a source with transparency. Works with `retro-control.lua`. |
-| `en/emblem.shader` | Stinger-style scene **transition**: the scene zooms in and spins faster and faster with radial motion blur, cuts to the next scene at full speed and slows down, while a non-spinning silhouette (bat, star or your own square PNG) rushes toward the camera. |
-| `en/k2i-voicebox.shader` | 80s talking-car voice box: three LED columns that bounce with the voice, with glow, scanlines, CRT curvature and NORMAL / AUTO / PURSUIT indicators. It simulates a voice by default; to follow your mic, turn off *Simulate voice* and drive *Audio level* with the **Audio Move** filter from [Move](https://github.com/exeldro/obs-move-transition). |
+| `en/time-tunnel.shader` / `tunel.shader` | Time tunnel: rings sinking endlessly toward a vanishing point while the source falls into the distance, spinning and shrinking, or arrives from it. With film grain and flicker. |
+| `en/dimension.shader` / `dimension.shader` | The source loses its colour and floats in a black-and-white void with stars and a hypnotic spiral; it tumbles away in 3D and shatters like glass. Reversed, it works as an entrance. |
+| `en/teleporter.shader` / `teletransportador.shader` | The source fills with twinkling sparkles, lights up in the beam colour and dissolves in vertical stripes until only the sparks with its silhouette remain. Reversed, it works as an entrance. |
+| `en/emblem.shader` / `emblema.shader` | Stinger-style **transition**: the scene zooms in and spins faster and faster with circular blur, switches to the new scene mid-spin and slows down; a silhouette (bat, star or your PNG) comes toward the camera without spinning. |
+| `en/k2i-voicebox.shader` / `k2i-voicebox.shader` | 80s talking-car voice box: three LED columns that rise and fall with the voice, with glow, scanlines, CRT curvature and NORMAL / AUTO / PURSUIT indicators. |
 
-The Spanish originals (`tunel`, `dimension`, `teletransportador`, `emblema`, `k2i-voicebox`) are in the root; the code is the same.
+### Installation
 
-Add the filter with **User-defined shader → Load shader text from file**. The effect looks best on a source with transparency (background removal, chroma key or PNG).
+1. Download the `.shader` files (or clone the repo).
+2. In OBS, right-click the source or scene → **Filters** → **+** → **User-defined shader**.
+3. Turn on **Load shader text from file** and pick the `.shader` file.
+4. Adjust the parameters.
 
-`emblem.shader` is a transition: add it under **Scene Transitions → + → User-defined shader**, load the file and set 1–2 s. No logos are included; only use one you have the rights to.
+### Time tunnel (`en/time-tunnel.shader`)
 
-Shaders have no audio. `sounds/emblema-metales.wav` is a 2 s brass sting (trombone glissando and trumpet chromatic runs) made for the emblem transition (`sounds/emblema-1500.wav` lasts 1.5 s); play it with a soundboard that can be triggered by a transition. `python tools/make_sting.py out.wav --seconds 1.2` makes it any length (needs numpy).
+![The figure falls spinning down the time tunnel](images/tunel.gif)
 
-To play the tunnel, dimension or teleporter once with a hotkey, load `en/retro-control.lua` (**Tools → Scripts**), pick the filter and press *Play*, or bind *Play effect (obs-retro-tv)* under **Settings → Hotkeys**. The script also has a button to restore the emblem transition to its standard values.
+Apply it to the source that should fall into the tunnel. It looks best when the source has **transparency** (camera with background removal, chroma key or a PNG): the tunnel appears behind the figure. Without transparency the whole rectangle falls, like a cut-out.
+
+| Progress | Fall into the tunnel | Exit the tunnel |
+|---|---|---|
+| 0–10 % | The tunnel appears behind the source | Only the tunnel |
+| 10–88 % | The source spins and shrinks toward the centre | The source arrives spinning from the bottom |
+| 88–100 % | Only the tunnel | The tunnel fades out and the source is left as it was |
+
+| Parameter | Effect |
+|---|---|
+| Loop playback | Repeats the sequence on its own. Turn it off to drive the Progress by hand or with the script |
+| Sequence duration | Seconds the whole sequence lasts |
+| Exit the tunnel | Reverses the sequence: works as an entrance instead of an exit |
+| Tunnel center X/Y | Where the vanishing point sits |
+| Tunnel sway | How much the vanishing point moves in a slow orbit |
+| Ring density / Spiral | How many rings show and whether they form spiral arms (0 = concentric rings) |
+| Tunnel speed | How fast the rings move toward the bottom (negative = outward) |
+| Ring contrast / Light pulse | Soft or hard edges, and waves of brightness travelling down the tunnel |
+| Tunnel color | White = black and white; any other colour tints it |
+| Traveler turns / Traveler drift | How many turns the source makes as it falls and how much it sways |
+| Film grain / Flicker | 1960s film look |
+
+### Dimension (`en/dimension.shader`)
+
+![The figure loses its colour, tumbles away and shatters in the void](images/dimension.gif)
+
+Apply it to the source that should go to the other dimension. Like the tunnel, it looks best with **transparency**; without it the whole rectangle goes, like a floating window.
+
+| Progress | Normal | Appear from the dimension |
+|---|---|---|
+| 0–15 % | The void appears behind and the source loses its colour | Only the void |
+| 10–75 % | It drifts toward the vanishing point, spinning and tilting in 3D | The shards come together… |
+| 50–85 % | It breaks into shards that separate, spin and fade | …and it arrives floating from the distance |
+| 85–100 % | Only the void | The void fades out and the source gets its colour back |
+
+| Parameter | Effect |
+|---|---|
+| Appear from the dimension | Reverses the sequence: works as an entrance |
+| Vanishing point X/Y / How far it goes | Where to and how far it floats |
+| Spin / 3D tilt | Turns around itself and how much it leans in perspective |
+| Shatter like glass at the end / Shard size | Whether it breaks at the end or just fades |
+| Black and white / Tint | How much colour it loses and the tint of the black and white |
+| Background spiral / Spiral arms / Spiral speed | The hypnotic spiral of the void (0 = stars only) |
+| Star density / Film grain / Flicker | 1960s film look |
+
+It works with `retro-control.lua` just like the tunnel.
+
+### Teleporter (`en/teleporter.shader`)
+
+![The figure fills with sparkles, lights up and dissolves into sparks](images/teletransportador.gif)
+
+Apply it to the source that is going to teleport. It needs **transparency** (camera with background removal, chroma key or PNG), because the sparks follow the silhouette.
+
+| Progress | Dematerialize | Materialize |
+|---|---|---|
+| 0–15 % | Sparkles appear over the figure | Nothing |
+| 10–40 % | The figure lights up in the beam colour and glows around | The sparks arrive in the shape of the figure… |
+| 30–70 % | It dissolves in vertical stripes and the sparks grow stronger | …and the figure forms stripe by stripe |
+| 70–100 % | The sparks fade | The glow fades and the source is left as it was |
+
+| Parameter | Effect |
+|---|---|
+| Materialize | Reverses the sequence: works as an entrance |
+| Beam color / Spark color | Gold by default; blue or white for other styles |
+| Amount of sparks / Spark size | How many sparkles there are and how big |
+| Sparks rise / Twinkle speed | Which way they move (negative = down) and how fast they twinkle |
+| Glow around the figure / Glow width | The glow of the figure while it charges with energy |
+| Dissolve stripe width / Figure shimmer | How it dissolves and how much the figure trembles |
+
+It also works with `retro-control.lua`.
+
+### Playing the effect with a hotkey (script)
+
+On its own, the shader can only loop, because it does not know when the effect "starts". `en/retro-control.lua` turns the loop off and moves the Progress from 0 to 100 over the filter's duration.
+
+1. **Tools → Scripts → +** and pick `en/retro-control.lua`.
+2. In **Filter** pick your tunnel filter (if it is not there, **Refresh list**).
+3. Press **Play**, or bind a hotkey in **Settings → Hotkeys → Play effect (obs-retro-tv)**.
+
+### Spinning emblem (`en/emblem.shader`)
+
+![Transition: the scene spins blurred, switches to the new one and the bat silhouette comes closer](images/emblema.gif)
+
+This one is a **transition**, not a filter: it fires by itself when you change scenes, like a stinger, but it spins the real image of your two scenes.
+
+1. In the **Scene Transitions** panel → **+** → **User-defined shader**.
+2. Turn on **Load shader text from file** and pick `en/emblem.shader`.
+3. Set a duration of 1–2 s.
+
+| Time | Scene | Silhouette |
+|---|---|---|
+| 0–10 % | The current scene zooms in until its height covers the screen diagonal: it can spin without black edges showing | Appears at its starting size |
+| 10–50 % | It spins faster and faster; the circular blur grows with the speed | Comes closer; halfway it fills the whole height |
+| 47–53 % | At the fastest spin it switches to the new scene, which already arrives spinning and blurred | |
+| 50–90 % | The new scene slows down and comes into focus | Goes back to its starting size |
+| 90–100 % | Still and sharp, it goes back to its normal size | Fades out |
+
+The silhouette never spins.
+
+| Parameter | Effect |
+|---|---|
+| Silhouette | Bat, star or image (PNG) |
+| Silhouette image | Only used with *Silhouette = Image*. Use a **square PNG with transparency**; its height is the size of the silhouette |
+| Silhouette color | Colour of the bat or the star (black by default). Its transparency also affects the PNG |
+| Silhouette start and end size / Size at mid-transition | Height of the silhouette in % of the screen at the start and end, and at its closest point (100 = full height) |
+| Scene turns | How many turns the scene makes (negative = reverse). They are always whole turns, so the new scene arrives upright |
+| Maximum circular blur | How much the image smears at the fastest spin (0 = no blur) |
+| Zoom duration | What part of the time the initial zoom and the return to normal size take |
+| Star points / Star spikes | Shape of the star |
+
+To go back to the standard values, load `en/retro-control.lua` (**Tools → Scripts**) and press **Restore emblem standard values (transition)**. Do not use the *Defaults* button in the transition's properties: it also clears the shader file.
+
+No logo is included: if you use one, make sure you have the right to use it.
+
+#### Sound
+
+The shaders have no audio. `sounds/emblema-metales.wav` is a 2 s brass sting (trombone glissando and trumpet chromatic runs) made for this transition, and `sounds/emblema-1500.wav` lasts 1.5 s. To have it play by itself when you change scenes, add it to a soundboard or player that can be triggered by a transition, such as the [Soundboard](https://github.com/cg2121/obs-soundboard) plugin. For another length, generate it with `python tools/make_sting.py sounds/emblema-1200.wav --seconds 1.2` (needs numpy).
+
+### Voice box (`en/k2i-voicebox.shader`)
+
+Apply it as a filter to any source, for example a **Color Source** of whatever size you want. With *Dark panel opacity* at 100 % the black panel covers the source; lower, the source shows behind the LEDs.
+
+By default it simulates a voice on its own (*Simulate voice*). To have it follow your microphone, turn off *Simulate voice* and drive *Audio level* with the **Audio Move** filter from the [Move](https://github.com/exeldro/obs-move-transition) plugin: pick your microphone as the audio source and this filter and its *Audio level* parameter as the target.
+
+| Parameter | Effect |
+|---|---|
+| Simulate voice / Simulation speed | A demo voice with syllables and pauses, and how fast it talks |
+| Audio level | Height of the LEDs (0–1) when the voice is not simulated |
+| Show indicators / Active mode | The NORMAL, AUTO and PURSUIT buttons, and which one is lit (0 = none) |
+| LED color | Red by default; amber for the other version |
+| Scale | Size of the box inside the source |
+| Glow / bloom | How much glow comes out of the lit LEDs |
+| Scanline strength / CRT curvature | Tube-screen look |
+| Dark panel opacity | How much the panel covers the source (0 = only the LEDs over the source) |
 
 Not affiliated with or endorsed by any series, studio or franchise.
 
