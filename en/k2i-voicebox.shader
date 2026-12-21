@@ -105,6 +105,158 @@ float3 colorBoton(int b) {
     return float3(1.00, 0.10, 0.08);     // PURSUIT (red)
 }
 
+// 5x7 letters for NORMAL, AUTO and PURSUIT. Each row is a number: the least
+// significant bit is the left pixel and row 0 is the top.
+// 0 A, 1 I, 2 L, 3 M, 4 N, 5 O, 6 P, 7 R, 8 S, 9 T, 10 U
+float filaLetra(int letra, float gy) {
+    if (letra == 0) { // A
+        if (gy < 0.5)
+            return 14.0;
+        if (gy > 2.5 && gy < 3.5)
+            return 31.0;
+        return 17.0;
+    }
+    if (letra == 1)
+        return 4.0; // I
+    if (letra == 2)
+        return (gy > 5.5) ? 31.0 : 1.0; // L
+    if (letra == 3) { // M
+        if (gy < 0.5)
+            return 17.0;
+        if (gy < 1.5)
+            return 27.0;
+        if (gy < 3.5)
+            return 21.0;
+        return 17.0;
+    }
+    if (letra == 4) { // N
+        if (gy < 0.5)
+            return 17.0;
+        if (gy < 1.5)
+            return 19.0;
+        if (gy < 2.5)
+            return 21.0;
+        if (gy < 3.5)
+            return 25.0;
+        return 17.0;
+    }
+    if (letra == 5)
+        return (gy < 0.5 || gy > 5.5) ? 14.0 : 17.0; // O
+    if (letra == 6) { // P
+        if (gy < 0.5)
+            return 15.0;
+        if (gy < 2.5)
+            return 17.0;
+        if (gy < 3.5)
+            return 15.0;
+        return 1.0;
+    }
+    if (letra == 7) { // R
+        if (gy < 0.5)
+            return 15.0;
+        if (gy < 2.5)
+            return 17.0;
+        if (gy < 3.5)
+            return 15.0;
+        if (gy < 4.5)
+            return 5.0;
+        if (gy < 5.5)
+            return 9.0;
+        return 17.0;
+    }
+    if (letra == 8) { // S
+        if (gy < 0.5)
+            return 14.0;
+        if (gy < 1.5)
+            return 17.0;
+        if (gy < 2.5)
+            return 1.0;
+        if (gy < 3.5)
+            return 14.0;
+        if (gy < 4.5)
+            return 16.0;
+        if (gy < 5.5)
+            return 17.0;
+        return 14.0;
+    }
+    if (letra == 9)
+        return (gy < 0.5) ? 31.0 : 4.0; // T
+    return (gy > 5.5) ? 14.0 : 17.0; // U
+}
+
+int letraTitulo(int b, float i) {
+    int letra = 9; // T, last letter of PURSUIT
+    if (b == 0) {
+        letra = 2; // L
+        if (i < 0.5)
+            letra = 4; // N
+        else if (i < 1.5)
+            letra = 5; // O
+        else if (i < 2.5)
+            letra = 7; // R
+        else if (i < 3.5)
+            letra = 3; // M
+        else if (i < 4.5)
+            letra = 0; // A
+    } else if (b == 1) {
+        letra = 5; // O
+        if (i < 0.5)
+            letra = 0; // A
+        else if (i < 1.5)
+            letra = 10; // U
+        else if (i < 2.5)
+            letra = 9; // T
+    } else if (i < 0.5)
+        letra = 6; // P
+    else if (i < 1.5)
+        letra = 10; // U
+    else if (i < 2.5)
+        letra = 7; // R
+    else if (i < 3.5)
+        letra = 8; // S
+    else if (i < 4.5)
+        letra = 10; // U
+    else if (i < 5.5)
+        letra = 1; // I
+    return letra;
+}
+
+float bitLetra(int letra, float gx, float gy) {
+    if (gx < 0.0 || gx > 4.0 || gy < 0.0 || gy > 6.0)
+        return 0.0;
+    float fila = filaLetra(letra, gy);
+    return fmod(floor(fila / exp2(gx) + 0.001), 2.0);
+}
+
+// 1 inside the letter. bp is in p-space, with +y downward.
+float tituloBit(int b, float2 bp) {
+    float n = (b == 0) ? 6.0 : ((b == 1) ? 4.0 : 7.0);
+    float s = 0.00318; // side of one letter pixel
+    float pitch = s * 6.0; // 5 columns plus a 1-pixel gap
+    float text_w = n * s * 5.0 + (n - 1.0) * s;
+    float x = bp.x + text_w * 0.5;
+    float y = bp.y + 3.5 * s;
+    if (x < 0.0 || x >= text_w || y < 0.0 || y >= 7.0 * s)
+        return 0.0;
+    float i = floor(x / pitch);
+    if (i < 0.0 || i >= n)
+        return 0.0;
+    float fx = x - i * pitch;
+    if (fx >= 5.0 * s)
+        return 0.0;
+    int letra = letraTitulo(b, i);
+    float2 u = float2(fx / s, y / s) - 0.5;
+    float gx = floor(u.x);
+    float gy = floor(u.y);
+    float2 f = u - float2(gx, gy);
+    float a = bitLetra(letra, gx, gy);
+    float der = bitLetra(letra, gx + 1.0, gy);
+    float abajo = bitLetra(letra, gx, gy + 1.0);
+    float diag = bitLetra(letra, gx + 1.0, gy + 1.0);
+    float v = lerp(lerp(a, der, f.x), lerp(abajo, diag, f.x), f.y);
+    return smoothstep(0.30, 0.70, v);
+}
+
 float4 mainImage(VertData v_in) : TARGET {
     float4 fuente = image.Sample(textureSampler, v_in.uv);
 
@@ -232,7 +384,13 @@ float4 mainImage(VertData v_in) : TARGET {
 
             float3 col_b = colorBoton(b);
             float3 relleno = lerp(col_b * 0.45, lerp(col_b, float3(1.0, 0.96, 0.9), 0.35), borde);
-            botones_color += cuerpo * relleno * brillo_btn;
+            float3 superficie = cuerpo * relleno * brillo_btn;
+            // Off: the word in the button color. On: a dark cutout, because the
+            // fill is already at full brightness.
+            float tit = tituloBit(b, bp);
+            float3 tinta = lerp(col_b * 0.85, float3(0.05, 0.02, 0.015), activo);
+            superficie = lerp(superficie, tinta * cuerpo, tit);
+            botones_color += superficie;
 
             // Glow of the active indicator
             float glow_b = exp(-max(db, 0.0) * 24.0) * 0.45 * activo * intensidad_brillo;
